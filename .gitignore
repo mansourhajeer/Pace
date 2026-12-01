@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Private application data
+data/
+instance/
+.env
+.env.*
+
+# JavaScript
+node_modules/
+
+# Operating system
+.DS_Store
+Thumbs.db

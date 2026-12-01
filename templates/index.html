@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Pace | Today</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <a class="skip-link" href="#view-heading">Skip to content</a>
+    <header class="main-header">
+        <a class="logo" href="#today">Pace<span class="logo-dot" aria-hidden="true">.</span></a>
+        <div class="header-actions">
+            <button type="button" class="primary-button" id="open-add-menu" data-mutation disabled>+ Add</button>
+            <form action="/logout" method="post" id="logout-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="logout-button">Log out</button>
+            </form>
+        </div>
+    </header>
+    <div class="app-layout">
+        <nav class="sidebar" aria-label="Main navigation">
+            <a href="#today" data-view="today" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Today</a>
+            <a href="#planner" data-view="planner"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Planner</a>
+            <a href="#courses" data-view="courses"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16M12 5C9 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-7-1-10 1z"/></svg>Courses</a>
+        </nav>
+        <main class="dashboard" id="main-content">
+            <div class="page-heading"><h1 id="view-heading" tabindex="-1">Today</h1><p id="view-subtitle"></p></div>
+            <p id="app-status" class="message" role="status" aria-live="polite">Loading your academic work…</p>
+            <div id="view-content" aria-busy="true"></div>
+        </main>
+    </div>
+<dialog
+                id="assessment-dialog"
+                class="assessment-dialog"
+                aria-labelledby="form-heading"
+            >
+                <div class="dialog-header">
+                    <h2 id="form-heading">Add an Assessment</h2>
+
+                    <button
+                        type="button"
+                        class="close-button"
+                        id="close-dialog-button"
+                        aria-label="Close dialog"
+                    >
+                        &times;
+                    </button>
+                </div>
+
+                <div class="panel">
+                    <p
+                        id="form-message"
+                        class="message"
+                        role="status"
+                        aria-live="polite"
+                    ></p>
+
+                    <form id="assessment-form" class="task-form">
+
+                        <div class="form-field">
+                            <label for="assessment-title">
+                                Assessment name
+                            </label>
+                            <input
+                                type="text"
+                                id="assessment-title"
+                                name="title"
+                                required
+                                maxlength="100"
+                                placeholder="e.g. Assignment 2"
+                            >
+                        </div>
+
+                        <div class="form-field">
+                            <label for="assessment-course">Course</label>
+                            <select id="assessment-course" name="course" required>
+                                <option value="">Choose a course</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="assessment-date">Due date</label>
+                            <input
+                                type="date"
+                                id="assessment-date"
+                                name="dueDate"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-field">
+                            <label for="assessment-workload">Estimated work (hours)</label>
+                            <input type="number" id="assessment-workload" name="estimatedWorkloadHours"
+                                   min="0.25" max="100" step="0.25" placeholder="e.g. 8">
+                            <small>Optional, but required to generate a study plan. Use your best estimate.</small>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="assessment-priority">Priority</label>
+                            <select id="assessment-priority" name="priority">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+
+                        <div class="form-actions">
+                            <button
+                                class="primary-button"
+                                id="submit-button"
+                                type="submit"
+                            >
+                                Add Assessment
+                            </button>
+
+                            <button
+                                class="cancel-button"
+                                id="cancel-button"
+                                type="button"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </dialog>
+
+<dialog id="study-plan-dialog" class="planned-task-dialog" aria-labelledby="study-plan-heading">
+                <div class="dialog-header">
+                    <h2 id="study-plan-heading">Suggested Study Plan</h2>
+                    <button type="button" class="close-button" id="close-study-plan" aria-label="Close dialog">&times;</button>
+                </div>
+                <p id="study-plan-message" class="message" role="status" aria-live="polite"></p>
+                <p>
+                    Review the suggested sessions. Uncheck any session
+                    you do not want, and edit its title, date, or duration
+                    before accepting. Accepting a new plan replaces
+                    existing unfinished study tasks for this assessment.
+                    Completed tasks are preserved.
+                </p>
+                <div id="study-plan-suggestions"></div>
+                <div class="planned-task-actions">
+                    <button type="button" class="primary-button" id="accept-study-plan">Apply Study Plan</button>
+                    <button type="button" class="cancel-button" id="cancel-study-plan">Cancel</button>
+                </div>
+            </dialog>
+
+<dialog id="course-dialog" class="course-dialog" aria-labelledby="course-form-heading">
+                <div class="dialog-header">
+                    <h2 id="course-form-heading">Add a Course</h2>
+                    <button type="button" class="close-button" id="close-course-dialog"
+                            aria-label="Close dialog">&times;</button>
+                </div>
+                <div class="panel">
+                    <p id="course-message" class="message" role="status" aria-live="polite"></p>
+                    <form id="course-form" class="course-form">
+                        <div class="form-field">
+                            <label for="course-code">Course code</label>
+                            <input type="text" id="course-code" name="code" maxlength="20"
+                                   required placeholder="e.g. SOEN 287">
+                        </div>
+                        <div class="form-field">
+                            <label for="course-name">Course name</label>
+                            <input type="text" id="course-name" name="name" maxlength="80"
+                                   required placeholder="e.g. Web Programming">
+                        </div>
+                        <div class="form-field">
+                            <label for="course-color">Course colour</label>
+                            <select id="course-color" name="color">
+                                <option value="#2563eb">Blue</option>
+                                <option value="#0d9488">Teal</option>
+                                <option value="#7c3aed">Purple</option>
+                                <option value="#ea580c">Orange</option>
+                                <option value="#db2777">Pink</option>
+                                <option value="#65a30d">Green</option>
+                            </select>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="primary-button" id="save-course-button">Add Course</button>
+                            <button type="button" class="cancel-button" id="cancel-course-button">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+
+<dialog id="add-choice-dialog" class="add-choice-dialog" aria-labelledby="add-choice-heading">
+                <div class="dialog-header">
+                    <h2 id="add-choice-heading">What would you like to add?</h2>
+                    <button type="button" class="close-button" id="close-add-choice" aria-label="Close dialog">&times;</button>
+                </div>
+                <p class="add-choice-intro">Choose whether you're recording a course deadline or planning time to work on it.</p>
+                <div class="add-choice-options">
+                    <button type="button" class="add-choice-option" id="choose-assessment">
+                        <strong>Assessment or deadline</strong>
+                        <span>Add an assignment, quiz, exam, or other official due date.</span>
+                    </button>
+                    <button type="button" class="add-choice-option" id="choose-study-task">
+                        <strong>Study task</strong>
+                        <span>Plan a work session, such as researching, drafting, or reviewing.</span>
+                    </button>
+                </div>
+            </dialog>
+
+<dialog id="planned-task-dialog" class="planned-task-dialog" aria-labelledby="planned-task-heading">
+                <div class="dialog-header">
+                    <h2 id="planned-task-heading">Add a Study Task</h2>
+                    <button type="button" class="close-button" id="close-planned-task-dialog" aria-label="Close dialog">&times;</button>
+                </div>
+                <form id="planned-task-form" class="planned-task-form">
+                    <div class="form-field">
+                        <label for="planned-task-title">Task description</label>
+                        <input type="text" id="planned-task-title" maxlength="100" required placeholder="e.g. Research assignment requirements">
+                    </div>
+                    <div class="form-field">
+                        <label for="planned-task-assessment">Related assessment</label>
+                        <select id="planned-task-assessment" required></select>
+                    </div>
+                    <div class="form-field">
+                        <label for="planned-task-date">Study date</label>
+                        <input type="date" id="planned-task-date" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="planned-task-duration">Estimated duration (minutes)</label>
+                        <input type="number" id="planned-task-duration" min="5" max="1440" step="1" value="60" required>
+                    </div>
+                    <p id="planned-task-message" class="message" role="status" aria-live="polite"></p>
+                    <div class="planned-task-actions">
+                        <button type="submit" class="primary-button" id="save-planned-task-button">Add Task</button>
+                        <button type="button" class="cancel-button" id="cancel-planned-task-button">Cancel</button>
+                        <button type="button" class="task-delete-button" id="delete-planned-task-button" hidden>Delete Task</button>
+                    </div>
+                </form>
+            </dialog>
+    <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

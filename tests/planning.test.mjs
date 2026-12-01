@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {getWorkloadSummary,getWorkloadTotals,makeStudySuggestions,deadlineStatus,addDays} from '../static/js/planning.js';
+const today='2026-11-30', a={id:'a',dueDate:'2026-12-04',estimatedWorkloadMinutes:480,completed:false,title:'Project'};
+const task=(minutes,plannedDate,completed=false,assessmentId='a')=>({assessmentId,estimatedDuration:minutes,plannedDate,completed});
+const tasks=[task(180,'2026-11-29',true),task(120,today),task(60,'2026-11-29'),task(90,a.dueDate),task(100,today,false,'other')];
+test('workload ignores overdue, deadline-day and unrelated unfinished sessions',()=>assert.deepEqual(getWorkloadSummary(a,tasks,today),{estimated:480,completed:180,remaining:300,scheduled:120,unscheduled:180}));
+test('caps completed and scheduled amounts',()=>{assert.equal(getWorkloadSummary(a,[task(900,today,true)],today).remaining,0);assert.equal(getWorkloadSummary(a,[task(900,today)],today).scheduled,480);});
+test('missing estimates and completed assessments excluded from active totals',()=>{const result=getWorkloadTotals([a,{...a,id:'b',estimatedWorkloadMinutes:null},{...a,id:'c',completed:true}],tasks,today);assert.equal(result.missing,1);assert.equal(result.totals.estimated,480);});
+test('remaining workload split into balanced sessions strictly before deadline',()=>{const result=makeStudySuggestions(a,tasks,today);assert.equal(result.suggestions.reduce((sum,s)=>sum+s.estimatedDuration,0),300);assert.ok(result.suggestions.every(s=>s.estimatedDuration>=5&&s.estimatedDuration<=90&&s.plannedDate>=today&&s.plannedDate<a.dueDate));});
+test('suggestion guard cases',()=>{for(const record of [{...a,completed:true},{...a,estimatedWorkloadMinutes:null},{...a,dueDate:today},{...a,estimatedWorkloadMinutes:180},{...a,estimatedWorkloadMinutes:184}])assert.ok(makeStudySuggestions(record,tasks,today).error);});
+test('local date boundaries and urgency',()=>{assert.equal(addDays('2026-12-31',1),'2027-01-01');assert.equal(deadlineStatus({...a,dueDate:'2026-11-29'},today),'overdue');assert.equal(deadlineStatus({...a,dueDate:'2026-12-03'},today),'approaching');assert.equal(deadlineStatus({...a,completed:true},today),'');});

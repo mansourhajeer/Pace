@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pace | Sign in</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="auth-page">
+    <main class="auth-card">
+        <h1 class="logo">Pace<span class="logo-dot" aria-hidden="true">.</span></h1>
+        <p class="subtitle">Plan your semester at your own pace. Sign in or create an account to get started.</p>
+        {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        <div class="tabs" aria-label="Account options">
+            <a href="#login" id="login-tab" aria-current="page">Log in</a>
+            <a href="#register" id="register-tab">Create account</a>
+        </div>
+        <form id="login-form" action="/login" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label>Email address
+                <input type="email" name="email" autocomplete="email" maxlength="254" required>
+            </label>
+            <label>Password
+                <input type="password" name="password" autocomplete="current-password" maxlength="128" required>
+            </label>
+            <button type="submit">Log in</button>
+        </form>
+        <form id="register-form" action="/register" method="post" hidden>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label>Email address
+                <input type="email" name="email" autocomplete="email" maxlength="254" required>
+            </label>
+            <label>Password (8–128 characters)
+                <input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+            </label>
+            <button type="submit">Create account</button>
+        </form>
+        <p class="hint">Your password is stored as a secure hash, not as readable text. Your courses and assessments are kept in your own data file.</p>
+    </main>
+    <script>
+        const loginTab = document.getElementById("login-tab");
+        const registerTab = document.getElementById("register-tab");
+        const loginForm = document.getElementById("login-form");
+        const registerForm = document.getElementById("register-form");
+        function showMode(mode) {
+            const registering = mode === "register";
+            loginForm.hidden = registering;
+            registerForm.hidden = !registering;
+            (registering ? registerTab : loginTab).setAttribute("aria-current", "page");
+            (registering ? loginTab : registerTab).removeAttribute("aria-current");
+        }
+        loginTab.addEventListener("click", event => { event.preventDefault(); showMode("login"); });
+        registerTab.addEventListener("click", event => { event.preventDefault(); showMode("register"); });
+        if (window.location.hash === "#register") showMode("register");
+    </script>
+</body>
+</html>
