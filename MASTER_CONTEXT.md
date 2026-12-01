@@ -1,6 +1,6 @@
 # Pace — Master Project Context
 
-Current baseline: December 1, 2026 proactive planning candidate, incorporating the daily workload update on top of the November 30 redesign. Staged for local verification.
+Current baseline: December 1, 2026 — deployed Pace redesign.
 
 ## Identity and purpose
 
@@ -23,8 +23,8 @@ Pace (formerly SyllabusIQ) is a personal academic workload planner for universit
 
 | View | Purpose | Existing content |
 |---|---|---|
-| Today | Execute and guide | Today's study sessions, remaining planned time, urgent deadlines, past unfinished sessions, up to three actionable planning recommendations and nearest future deadlines without duplication. |
-| Planner | Plan | Weekly/monthly calendar, deadlines, study tasks, daily study totals in Week and expandable workload details. |
+| Today | Execute | Today's study sessions, remaining planned time, urgent deadlines, past unfinished sessions and next three future deadlines. |
+| Planner | Plan | Weekly/monthly calendar, deadlines, study tasks and expandable workload details. |
 | Courses | Organize | Course and assessment management, search, progress and study-plan generation. |
 
 Today is the default view. Keep the three-view navigation, progressive disclosure, course colors and shared visual language. Global Add creates deadlines or study tasks; course creation belongs in Courses. Prefer integrating new information into existing views over introducing more permanent panels or navigation destinations.
@@ -38,11 +38,7 @@ Today is the default view. Keep the three-view navigation, progressive disclosur
 - Editable study suggestions based on remaining estimated work, distributed before the deadline; replacement requires confirmation and preserves completed/unrelated tasks.
 - Pace branding, responsive three-view interface and save-first frontend state management.
 
-The staged daily workload update adds full planned, completed and unfinished estimated study minutes across courses to the weekly calendar. These totals describe stored sessions on each planned date, including past unfinished sessions and sessions on/after deadlines or for completed assessments; official deadlines themselves add no minutes.
-
-The proactive planning candidate surfaces up to three upcoming actionable assessments on Today, hides the section if no action is needed, and exposes contextual planning actions directly in expanded courses and Planner workload details. It reuses existing coverage, assessment editing and suggestion dialogs; it does not schedule automatically. Known coverage gaps of at least five minutes rank ahead of missing estimates, then by deadline, priority and gap. Due-today/overdue items stay in Needs attention.
-
-Daily capacity, capacity-relative workload indicators, cross-course workload-aware scheduling, insufficient-capacity warnings and active overdue recovery are **planned, not implemented**. Today already surfaces past unfinished tasks. AI syllabus extraction and dark mode are deferred.
+Daily capacity, daily workload indicators, cross-course workload-aware scheduling, insufficient-capacity warnings and active overdue recovery are **planned, not implemented**. Today already surfaces past unfinished tasks. AI syllabus extraction and dark mode are deferred.
 
 ## Architecture at a glance
 
@@ -57,15 +53,9 @@ Never reconstruct academic records from rendered HTML. Use the shared state and 
 
 ## Current checkpoint and next action
 
-Redesign implemented. The November 30 implementation recorded 12 passing Node tests and a passing offline Chromium workflow using mocked API responses, including five viewport widths (320–1440px). Syntax checks passed. The original backend and its 19-test suite were unchanged.
+Pace is deployed at https://mansourhajeer.pythonanywhere.com using PythonAnywhere and a private GitHub repository. Local backend suite: 19/19 passed, developer-reported. Production checklist: 9/9 confirmed by developer, including registration/login, course and assessment creation, study plan acceptance, refresh/logout persistence, HTTPS and persistence after web-app reload. Hosted backend test success was acknowledged but detailed output was not supplied. November 30: 12 Node tests and mocked Chromium workflow passed; no fresh Node run reported.
 
-The developer reported passing all 12 manual core functionality checks on the working baseline (authentication, CRUD, suggestions, workload, navigation/calendar, persistence and console checks). Node.js is not installed locally; the full frontend suite has not been rerun there. The backend automated suite, account isolation/CSRF failure cases and broader accessibility checks remain unconfirmed.
-
-The December 1 daily workload update is implemented in a separate candidate package: seven targeted Node tests passed in the assistant environment, plus offline Chromium checks using real frontend assets and mocked API (completion/undo, date and duration edits, failed save, calendar navigation, fresh mock load and five viewport widths). Flask/Werkzeug remain unavailable in that environment. No backend, persistence schema, runtime dependency or suggestion algorithm changed. The developer subsequently checked Today sessions and Planner daily totals locally using the demo dataset; full daily-update acceptance is not confirmed. The demo JSON initially failed because an extra opening brace made it invalid; correcting the syntax resolved the issue, as reported by the developer.
-
-The proactive planning candidate is implemented separately, with 13 targeted Node tests passed (seven daily workload regressions and six recommendation tests). Offline Chromium using the actual demo dataset and mocked API passed recommendation ranking, duplicate suppression, cancellation/focus, failed-save stability, acceptance, replacement confirmation and record preservation, missing-estimate editing, empty-section suppression, Courses/Planner access and five Today viewport widths. No uncaught page errors observed. The user identified suggestion discoverability during demo rehearsal; the staged candidate addresses that usability issue. No backend, schema, runtime dependencies or scheduling algorithm changed. Live verification of this candidate is pending; no local merge is assumed.
-
-Next: complete the live backend suite and essential stabilization checks; optionally apply the cumulative proactive planning candidate and smoke-test with the demo account. Retain the known-good baseline for the demo if any regression appears. Freeze features once local acceptance passes; capacity and workload-aware scheduling remain post-demo. See `ROADMAP.md`.
+Next: freeze feature development and prepare for SOEN 287 readiness evaluation. Remaining comprehensive accessibility, cross-browser, failure-path and concurrency checks are not claimed complete. Renew free hosting before expiry and verify availability during grading. See ROADMAP.md.
 
 ## Known limitations
 

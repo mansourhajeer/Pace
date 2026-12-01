@@ -1,6 +1,6 @@
 # Pace — Technical Architecture
 
-Current reference for the December 1, 2026 staged proactive planning and daily workload update on the November 30 redesign source. This describes implementation, not future features. Read `MASTER_CONTEXT.md` for product constraints and `ROADMAP.md` for proposed changes.
+Current reference for the November 30, 2026 redesign source. This describes implementation, not future features. Read `MASTER_CONTEXT.md` for product constraints and `ROADMAP.md` for proposed changes.
 
 ## 1. Structure and responsibilities
 
@@ -11,13 +11,11 @@ Current reference for the December 1, 2026 staged proactive planning and daily w
 | `templates/auth.html` | Login/registration forms and tab switching, CSRF form fields. |
 | `static/css/styles.css` | Shared design tokens, responsive sidebar/bottom navigation, controls, disclosure, calendar, dialogs and auth styles. |
 | `static/js/state.js` | `state`, transient `ui`, lookups, `loadData`, `mutate`, `newId`. |
-| `static/js/planning.js` | Pure local-date helpers, deadline urgency, assessment coverage, daily calendar workload aggregation, planning action eligibility and recommendation ranking, study suggestions. |
-| `static/js/views.js` | Today/Planner/Courses renderers, reusable rows, conditional planning recommendations, contextual actions, disclosure, workload bars and calendar. |
+| `static/js/planning.js` | Pure local-date helpers, deadline urgency, workload calculations, study suggestions. |
+| `static/js/views.js` | Today/Planner/Courses renderers, reusable rows, disclosure, workload bars and calendar. |
 | `static/js/main.js` | Startup, hash navigation, delegated actions, form handling, confirmations, dialog focus, feedback and mutation coordination. |
 | `test_app.py` | Existing 19 backend tests; unchanged during redesign. |
 | `tests/planning.test.mjs`, `tests/state.test.mjs` | Node unit tests for planning and persistence. |
-| `tests/daily-workload.test.mjs` | Targeted Node tests for calendar-day totals and unchanged planning semantics. |
-| `tests/planning-recommendations.test.mjs` | Targeted Node tests for recommendation eligibility, ranking, limits and existing action semantics. |
 | `tests/browser_check.py` | Offline Chromium integration using actual templates/modules/styles and mocked API. |
 
 Native ES modules; no frontend build step or new runtime dependencies. Render from academic state; do not read record data back from DOM cards. `views.js` updates transient disclosure/search state but must not mutate persisted academic data or issue saves. Calendar navigation can replace only the calendar panel.
@@ -96,20 +94,24 @@ For an estimated assessment, let E be estimated minutes, D the sum of completed 
 - Coverage is capped against estimates, not a measure of total daily commitments. Completed study time is estimated, not measured. Past and on/after-deadline unfinished sessions do not cover remaining workload.
 - Green/blue/amber represent completed/scheduled/unscheduled coverage with textual legends. Planner overview covers all active assessments, not just the calendar period.
 
-`getDailyWorkloads(tasks, start, days=7)` is a pure calendar aggregation. It returns a Map keyed by local ISO date for the requested range (start inclusive, end exclusive), prefilled with independent zero totals. Each date has integer `planned`, `completed` and `unfinished` minute counts. Planned equals completed plus unfinished. Every stored session within the range contributes its full duration regardless of course, estimate, completion of its assessment, deadline eligibility or whether its planned date is past; completed sessions contribute to the completed split, others to unfinished. Deadlines alone contribute no duration. It does not mutate input, persist derived data or redefine capped coverage. Historical unfinished sessions are not treated as upcoming commitments; capacity calculations must define a separate policy in a later phase.
-
 `makeStudySuggestions(a, tasks, today)` rejects completed assessments, missing estimates, zero remaining work, remaining work below five minutes or no eligible day before due date. It uses `ceil(remaining / 90)` sessions, distributes integer minutes evenly (extra minutes assigned to early sessions), and distributes dates using `floor((i+1)*days/(count+1))` days after today. Total minutes match remaining work and each session is at most 90 minutes. Titles are capped at 200 characters. Dates are before the deadline; multiple sessions may share a day. The algorithm does not subtract unfinished sessions being replaced and does not consider other courses or capacity. Review/apply remains explicit; suggestions are not saved automatically.
-
-`getStudyPlanAction(a,tasks,today)` returns null for completed or due-today/overdue assessments and those with less than five estimated minutes remaining; an unestimated future assessment returns `estimate`, otherwise `revise` if any unfinished linked task exists (including past/manual/after-deadline tasks), or `suggest` if none. A fully covered assessment with at least five remaining minutes may still be manually revised. `getPlanningRecommendations(assessments,tasks,today,limit=3)` selects actionable future assessments with at least five unscheduled minutes or no estimate. Known gaps rank before missing estimates; within each group, earliest deadline, highest priority, largest gap and assessment ID break ties. No fixed horizon or capacity judgment. Derived from acknowledged state, not persisted; no automatic writes. Five minutes is the existing minimum session duration, not an overload threshold.
 
 ## 7. UI contracts
 
 - `#today`, `#planner`, `#courses` select exclusive views; default Today. Legacy `#dashboard` maps to Today; `#workload`, `#schedule`, `#deadlines` map to Planner. Hash changes support browser history/refresh.
-- Today: current local day's sessions (including completed with undo), unfinished planned duration, incomplete assessments due today/overdue, unfinished past tasks, and conditional Needs planning (maximum three compact rows, course/deadline/gap or missing estimate and one contextual button). The next three incomplete future deadlines are filtered to avoid repeats of highlighted assessments; Coming up is omitted if all three are already highlighted. The planning section is omitted when empty; Planner link retains access to all deadlines/workload.
-- Planner: Week default, Month retained, previous/next/Today controls, daily planned time and completed/unfinished split in Week only (zero days explicitly shown), deadline and study entry labels, course colors and direct edit actions; expandable all-active workload breakdown, incomplete deadlines and future/today unfinished sessions. No eight-item truncation. Daily totals are computed from acknowledged state on render and update after successful saves and period navigation. They are informational, not capacity ratings; Month daily totals remain unchanged. The expandable workload breakdown also offers eligible planning actions.
-- Courses: expandable course and assessment details, active before completed and sorted by deadline, searchable title/course/name/date/priority/completion; matching courses open automatically while searching. Clearing search restores prior disclosure state. Course management and assessment counts use disclosure. Contextual Suggest study plan / Revise study plan / Add workload estimate actions are visible directly within expanded courses, outside Assessment details. The existing edit and suggestion dialogs are reused, including the replacement explanation and confirmation.
+- Today: current local day's sessions (including completed with undo), unfinished planned duration, incomplete assessments due today/overdue, unfinished past tasks, next three incomplete future deadlines.
+- Planner: Week default, Month retained, previous/next/Today controls, deadline and study entry labels, course colors and direct edit actions; expandable all-active workload breakdown, incomplete deadlines and future/today unfinished sessions. No eight-item truncation.
+- Courses: expandable course and assessment details, active before completed and sorted by deadline, searchable title/course/name/date/priority/completion; matching courses open automatically while searching. Clearing search restores prior disclosure state. Course management and assessment counts use disclosure.
 - Shared light styling, semantic labels, focus indicators, text status cues, native dialogs and confirmations. Sidebar on desktop, bottom navigation on mobile; weekly days stack on small screens, month scroll is contained. Preserve focus and accessible error messaging.
 
 ## 8. Verification boundary
 
-The redesign's historical test results are recorded in `CHANGELOG.md`; run commands in `README.md`. Offline browser checks mock the API and do not test live Flask. Known limitations requiring follow-up include real auth/static serving/persistence, cross-browser and manual accessibility checks, multi-tab conflicts, manual task/date policy and failed registration returning to login tab. The cumulative December 1 candidate passed 13 targeted Node tests and offline Chromium workflow checks (including the demo dataset and five Today widths); see `CHANGELOG.md`. Actual Flask suite and live verification of this candidate remain pending.
+Local backend suite: 19 tests passed (developer-reported December 1). Production smoke checklist: 9/9 developer-confirmed, including live authentication, academic workflows and persistence after reload. Hosted backend test output not supplied. Historical 12 Node tests and mocked Chromium checks remain valid for the redesign baseline; no fresh Node run reported. Comprehensive accessibility, cross-browser, failure-path and concurrency checks remain unverified. Existing business-rule limitations remain unchanged.
+
+## 9. Deployment
+
+- Public URL: https://mansourhajeer.pythonanywhere.com; private GitHub repository: https://github.com/mansourhajeer/Pace.
+- PythonAnywhere free hosting, Python 3.13 virtual environment, manual WSGI configuration importing `app` as `application`; Flask 3.1.3 and Werkzeug 3.1.9 pinned in requirements.txt per deployment setup.
+- WSGI setup specifies FLASK_DEBUG=0 and SYLLABUSIQ_COOKIE_SECURE=1; HTTPS confirmed by developer. Actual hosted configuration was not independently inspected.
+- JSON and local secret files remain on the host; data/ and instance/ excluded from Git. Persistence after web-app reload confirmed. No database migration. Backups and multi-worker safety are not established.
+- Update by pushing local changes, pulling on host, installing changed dependencies if needed and reloading the web app. Free hosting requires periodic renewal; check before grading.

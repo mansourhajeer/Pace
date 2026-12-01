@@ -17,3 +17,5 @@ node_modules/
 # Operating system
 .DS_Store
 Thumbs.db
+
+MASTER_CONTEXT_pre_consolidation.md
