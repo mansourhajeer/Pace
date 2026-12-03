@@ -28,28 +28,28 @@ Rebrand, exclusive Today/Planner/Courses views, shared responsive styling, four 
 
 Deployment complete: https://mansourhajeer.pythonanywhere.com. Local backend 19/19 and production smoke checklist 9/9 developer-confirmed. Historical Node 12/12; fresh Node run and broader stabilization checks above remain unverified. Developer accepted current baseline for submission preparation; exhaustive exit gate not claimed. At that checkpoint the immediate priority was readiness evaluation and documentation. Renew hosting before grading. December 3: developer explicitly resumed development for Focus Sessions only; broader planning phases remain deferred pending source reconciliation and prioritization.
 
-## Current increment — Focus Sessions (active, before further planning phases)
+## Current increment — Focus Sessions (implemented on feature branch; review pending)
 
 Integrate a Pomodoro-style study tool into Today without a fourth navigation destination or backend/schema changes. Work on `feature/focus-sessions`; keep the deployed baseline stable.
 
 - [x] Create feature branch.
-- [x] Implement standalone timer engine and permanent tests. Developer-reported Deno 2.9.3 results: 21 timer tests and 25 existing tests passed (46/46).
-- [ ] Commit and push timer increment with documentation.
-- [ ] Build responsive, keyboard-accessible Focus Session dialog with 25/50-minute and task-duration options, countdown, pause/resume/reset and clear completion state.
-- [ ] Connect unfinished study tasks; require explicit confirmation to mark a task complete through the existing save-first mutation path. Never automatically complete an assessment or count timer minutes as measured workload.
-- [ ] Add optional five-minute breaks and continue-studying flow.
-- [ ] Verify browser timing, dialog lifecycle, background behavior, device sleep limitations, save failures, accessibility, mobile layout and existing regressions.
-- [ ] Update documentation, merge after review and deploy; repeat live smoke checks.
+- [x] Implement the standalone timer and permanent tests; the engine commit `b607903` is on the tracked remote branch.
+- [x] Build and verify the responsive native dialog with 25/50-minute and full-task choices, countdown, pause/resume/reset and completion state.
+- [x] Connect unfinished study tasks in Today and support explicit, confirmed task completion through the existing save-first mutation path.
+- [x] Add optional five-minute breaks, continue-studying flow and ending without completion.
+- [x] Run local JS/backend regressions and offline Chrome/Edge verification, including background/suspended timing, save failures, layout and keyboard behavior. Document device-sleep limitations and remaining verification gaps.
+- [x] Update project documentation.
+- [ ] Review, manually check real devices, non-Chromium browsers and screen-reader behavior, then merge and deploy if approved. Repeat live smoke checks.
 
-Initial scope excludes persisted timers, cross-device synchronization, notifications, measured-time analytics and custom preferences. Refresh loses the active timer. No browser integration or deployment is claimed yet.
+Initial scope excludes persisted timers, cross-device synchronization, notifications, measured-time analytics and custom preferences. Refresh loses the active timer. The Focus Sessions increment beyond the engine has not been pushed or deployed.
 
-## Phase 4 — Workload awareness (P1; deferred pending source reconciliation)
+## Phase 4 — Workload awareness (P1; partially implemented)
 
-The local repository contains daily-workload and planning-recommendation test files that passed in the December 3 suite. Their presence alone does not establish which planning features are implemented; inspect latest source before revising the following acceptance criteria.
+Current source includes daily study aggregation, weekly planned/done/unfinished totals and Today planning recommendations. Capacity settings and capacity-based indicators remain deferred.
 
-### 4A. Daily workload calculations
+### 4A. Daily workload calculations (implemented)
 
-Build reusable DOM-independent daily aggregation in `planning.js`. Distinguish total planned study duration from unfinished upcoming commitments and capped assessment coverage. Count full durations within the chosen scope, not capped estimates. Define treatment of completed sessions, past dates, dates on/after deadlines, completed assessments and week boundaries explicitly before implementation. Official deadlines do not themselves consume scheduled study minutes.
+`getDailyWorkloads` in `planning.js` aggregates full planned, completed and unfinished study minutes by date, independent of assessment coverage and deadlines. It includes each stored study session on its planned date within the requested range, including past sessions and sessions on/after a deadline. Official deadlines do not themselves consume scheduled study minutes.
 
 **Acceptance:** tests for multiple courses, empty days, mixed completed/incomplete sessions, date boundaries and durations beyond assessment estimates; existing coverage formulas remain unchanged.
 
@@ -59,7 +59,7 @@ Introduce a simple student preference, naturally accessible from Planner. Three 
 
 **Acceptance:** preference is validated, consistently applied, and survives refresh if persisted; existing users and account isolation remain safe; backend and frontend tests cover defaults and invalid values.
 
-### 4C. Integrated weekly workload indicators
+### 4C. Integrated weekly workload indicators (daily totals implemented; capacity deferred)
 
 Enhance Planner's existing week calendar with daily planned time and capacity status using text and compact visual indicators. No permanent duplicate seven-day chart by default. A detailed disclosure can be considered if evidence of user need emerges. Keep mobile day stacks and month scrolling functional. The previous separate chart, daily average and busiest-day summary are historical proposals, not requirements.
 

@@ -1,6 +1,6 @@
 # Pace — Master Project Context
 
-Current baseline: December 3, 2026 — deployed December 1 redesign; local Focus Sessions timer milestone on `feature/focus-sessions`.
+Current baseline: December 3, 2026 — Focus Sessions ready for review on `feature/focus-sessions`; the deployed December 1 baseline is unchanged.
 
 ## Identity and purpose
 
@@ -23,8 +23,8 @@ Pace (formerly SyllabusIQ) is a personal academic workload planner for universit
 
 | View | Purpose | Existing content |
 |---|---|---|
-| Today | Execute | Today's study sessions, remaining planned time, urgent deadlines, past unfinished sessions and next three future deadlines. |
-| Planner | Plan | Weekly/monthly calendar, deadlines, study tasks and expandable workload details. |
+| Today | Execute | Today's study sessions, Focus actions, remaining planned time, urgent deadlines, past unfinished sessions, planning recommendations and upcoming deadlines. |
+| Planner | Plan | Weekly/monthly calendar, weekly daily-workload totals, deadlines, study tasks and expandable workload details. |
 | Courses | Organize | Course and assessment management, search, progress and study-plan generation. |
 
 Today is the default view. Keep the three-view navigation, progressive disclosure, course colors and shared visual language. Global Add creates deadlines or study tasks; course creation belongs in Courses. Prefer integrating new information into existing views over introducing more permanent panels or navigation destinations.
@@ -37,8 +37,9 @@ Today is the default view. Keep the three-view navigation, progressive disclosur
 - Estimated workload, completed/remaining/scheduled/unscheduled coverage and individual assessment progress.
 - Editable study suggestions based on remaining estimated work, distributed before the deadline; replacement requires confirmation and preserves completed/unrelated tasks.
 - Pace branding, responsive three-view interface and save-first frontend state management.
+- On the feature branch, unfinished study tasks in Today can launch a 25-minute, 50-minute or full-task Focus Session. Students can pause, reset, take an optional five-minute break, continue studying, end the session or explicitly complete the task after an interval.
 
-Daily capacity, daily workload indicators, cross-course workload-aware scheduling, insufficient-capacity warnings and active overdue recovery remain deferred in the documented baseline. The local repository has additional daily-workload and planning-recommendation tests; their implementation scope has not yet been reconciled against current source. Today already surfaces past unfinished tasks. AI syllabus extraction and dark mode are deferred.
+Weekly planned/done/unfinished study totals and Today planning recommendations already exist. Daily capacity and capacity warnings, cross-course workload-aware scheduling and active overdue recovery are deferred. Today already surfaces past unfinished tasks. AI syllabus extraction and dark mode are deferred.
 
 ## Architecture at a glance
 
@@ -46,7 +47,7 @@ Daily capacity, daily workload indicators, cross-course workload-aware schedulin
 - `templates/`: application and authentication markup; `static/css/styles.css`: shared styling.
 - `static/js/state.js`: authoritative academic collections and persistence; transient UI state is separate.
 - `static/js/planning.js`: DOM-independent dates, workload and scheduling logic.
-- `static/js/focus.js`: standalone, in-memory focus timer engine on the feature branch; not yet connected to the UI.
+- `static/js/focus.js`: standalone, in-memory timestamp-based timer engine; `static/js/focus-dialog.js`: dialog, rendering, lifecycle and optional break workflow.
 - `static/js/views.js`: rendering from state; `static/js/main.js`: orchestration, events and dialogs.
 - `test_app.py` and `tests/`: backend and frontend verification.
 
@@ -56,13 +57,13 @@ Never reconstruct academic records from rendered HTML. Use the shared state and 
 
 Pace is deployed at https://mansourhajeer.pythonanywhere.com using PythonAnywhere; GitHub repository https://github.com/mansourhajeer/Pace is public (developer-confirmed). December 1 local backend suite: 19/19 passed; production smoke checklist: 9/9 developer-confirmed. Hosted backend output was not supplied. Historical November 30 Node tests and mocked Chromium workflow passed.
 
-December 3: development resumed on `feature/focus-sessions`. Standalone `focus.js` and permanent `tests/focus.test.mjs` implemented; 46/46 JavaScript tests passed locally using Deno 2.9.3 (25 existing, 21 new; developer-reported). No backend, schema or production dependency changes. Commit/push and deployment of this increment are not yet confirmed.
+December 3: Focus Sessions are implemented and verified locally on the feature branch. Deno 2.9.3 ran 46/46 JavaScript tests; Python ran 19/19 backend tests. The new offline browser workflow passed in Chrome and Edge against the actual frontend with mocked API responses. No backend, schema or production dependency changes. See `README.md` for commands and `CHANGELOG.md` for verification scope.
 
-Next: commit the verified timer increment, then build an accessible Focus Session dialog, integrate unfinished study tasks through the existing save-first path with explicit completion confirmation, and add five-minute breaks. Keep the three-view navigation. Browser integration and broader stabilization checks remain pending. Renew hosting before grading. See ROADMAP.md.
+Next: review the local commits and manually test on a real mobile device and with assistive technology. Merge and deploy only after review, then repeat production smoke checks. No new release was pushed or deployed. Renew hosting before grading. See `ROADMAP.md`.
 
 ## Known limitations
 
-- Focus timer is in memory only; refresh loses it. Completion is detected on snapshot reads; device-sleep behavior and browser integration remain unverified. No measured study-time tracking or automatic academic completion.
+- Focus timers are in memory only; closing a session or reloading discards it. Background-tab timing was checked in Chromium, but `performance.now()` may stop advancing during device sleep depending on browser and OS. No cross-device timer sync, notifications, measured study time or automatic academic completion.
 
 - Whole-document saves can conflict between tabs/devices; an unacknowledged write may require refresh to reconcile.
 - Manual sessions can reference completed assessments or be scheduled on/after deadlines; backend does not enforce frontend completion cleanup.
