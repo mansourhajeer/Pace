@@ -14,7 +14,7 @@ const focusSession=createFocusDialog(focusDialog,{
     completeTask:id=>saveTaskCompletion(id,true,{feedback:$('focus-message'),dialog:focusDialog}),
     restoreFocus:(opener,id)=>{
         if(opener?.isConnected)opener.focus({preventScroll:true});
-        else restoreKey({action:'toggle-task',id:String(id)});
+        else restoreKey({action:'focus-task',id:String(id)},'toggle-task');
     }
 });
 let planAssessmentId=null, addFromPlanner=false, returnFocus=null;
@@ -24,7 +24,12 @@ function message(node,text='',error=false){node.textContent=text;node.className=
 function reportError(node,error){message(node,error.message||String(error),true);}
 function lockControls(){document.querySelectorAll('[data-mutation]').forEach(b=>b.disabled=!ui.loaded||ui.saving);$('logout-form').querySelector('button').disabled=ui.saving;}
 function focusKey(){const a=document.activeElement;return a?.dataset.action?{action:a.dataset.action,id:a.dataset.id}:null;}
-function restoreKey(key){if(!key)return;const node=[...root.querySelectorAll('[data-action]')].find(n=>n.dataset.action===key.action&&n.dataset.id===key.id);if(node&&!node.closest('details:not([open])'))node.focus({preventScroll:true});else $('view-heading').focus({preventScroll:true});}
+function restoreKey(key,fallbackAction){
+    if(!key)return;
+    const targets=[...root.querySelectorAll('[data-action]')].filter(n=>n.dataset.id===key.id);
+    const node=targets.find(n=>n.dataset.action===key.action)??targets.find(n=>n.dataset.action===fallbackAction);
+    if(node&&!node.closest('details:not([open])'))node.focus({preventScroll:true});else $('view-heading').focus({preventScroll:true});
+}
 function renderApp({focus=false}={}){
     const key=focusKey(),view=ui.activeView;
     for(const a of document.querySelectorAll('[data-view]')){if(a.dataset.view===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}

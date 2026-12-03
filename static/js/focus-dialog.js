@@ -12,7 +12,7 @@ export function createFocusDialog(dialog,{getTask,describeTask,isSaving,complete
     const breakButton=$('focus-break'), endButton=$('focus-end');
     const message=$('focus-message');
     const presets={...FOCUS_PRESETS};
-    let selected='short', mode='focus', updateId=null, taskId=null, opener=null;
+    let selected='short', mode='focus', updateId=null, taskId=null, opener=null, backdropPressed=false;
     const controls={idle:'Start',running:'Pause',paused:'Resume'};
     const statuses={
         focus:{idle:'Ready to focus.',running:'Focus interval running.',paused:'Focus interval paused.',completed:'Focus interval complete.'},
@@ -120,6 +120,7 @@ export function createFocusDialog(dialog,{getTask,describeTask,isSaving,complete
     reset.addEventListener('click',()=>{
         if(!canInteract())return;
         const {status}=timer.getSnapshot();
+        if(status==='completed'){render();return;}
         if((status==='running'||status==='paused')&&!confirm('Reset this interval? Your timer progress will be lost.')){render();return;}
         clearMessage();
         timer.reset();
@@ -156,18 +157,34 @@ export function createFocusDialog(dialog,{getTask,describeTask,isSaving,complete
     });
     close.addEventListener('click',requestClose);
     endButton.addEventListener('click',requestClose);
+    // Some browser close requests cannot be canceled. Route Escape through
+    // the same explicit confirmation path as the close and backdrop controls.
+    document.addEventListener('keydown',event=>{
+        if(!dialog.open||event.key!=='Escape'||event.defaultPrevented)return;
+        event.preventDefault();
+        if(!event.repeat)requestClose();
+    });
     dialog.addEventListener('cancel',event=>{event.preventDefault();requestClose();});
-    dialog.addEventListener('click',event=>{
-        if(event.target!==dialog)return;
+    function isBackdrop(event) {
+        if(event.target!==dialog)return false;
         const rect=dialog.getBoundingClientRect();
-        if(event.clientX<rect.left||event.clientX>=rect.right||event.clientY<rect.top||event.clientY>=rect.bottom)requestClose();
+        return event.clientX<rect.left||event.clientX>=rect.right||event.clientY<rect.top||event.clientY>=rect.bottom;
+    }
+    dialog.addEventListener('pointerdown',event=>{backdropPressed=isBackdrop(event);});
+    dialog.addEventListener('click',event=>{
+        const dismiss=backdropPressed&&isBackdrop(event);
+        backdropPressed=false;
+        if(dismiss)requestClose();
     });
     dialog.addEventListener('close',()=>{
-        if(dialog.open)return;
+        if(dialog.open||taskId===null)return;
         stopUpdates();
-        restoreFocus(opener,taskId);
+        timer.reset();
+        backdropPressed=false;
+        const previousTaskId=taskId, previousOpener=opener;
         taskId=null;
         opener=null;
+        restoreFocus(previousOpener,previousTaskId);
     });
     document.addEventListener('visibilitychange',()=>{if(dialog.open)render();});
 
