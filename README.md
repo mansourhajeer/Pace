@@ -16,7 +16,7 @@ Create an account to explore the application. Each account has its own academic 
 
 | View | Purpose |
 | --- | --- |
-| **Today** | See today's study sessions, remaining planned time, urgent deadlines and unfinished past sessions. |
+| **Today** | See today's study sessions, remaining planned time, urgent deadlines and unfinished past sessions. Start a Focus Session from an unfinished task. |
 | **Planner** | Explore weekly and monthly calendars, manage study tasks and review workload coverage. |
 | **Courses** | Organize courses and assessments, track progress and generate study plans. |
 
@@ -26,6 +26,10 @@ Create an account to explore the application. Each account has its own academic 
 - Review completed, scheduled and unscheduled workload.
 - Register, sign in and save academic data across sessions.
 - Use a responsive interface on desktop and mobile screens.
+
+### Focus Sessions
+
+On `feature/focus-sessions`, choose **Focus** on an unfinished task in Today. Pick **25 min**, **50 min** or the full task estimate, then press **Start**. You can pause, resume or reset. After the interval, choose **Mark task complete**, **Take a 5-minute break**, **Continue studying** or **End session**. Continuing prepares another interval for the same task without starting it. Only explicitly marking the task complete and saving successfully changes your study plan. This feature is not yet deployed to the live application.
 
 ## Technology stack
 
@@ -44,11 +48,11 @@ No frontend build step or external database is required.
 
 - Python 3.13 (the hosted environment uses this version)
 - Git, if cloning the repository
-- Node.js, for the JavaScript tests only
+- Deno (verified with 2.9.3), for the JavaScript and optional Focus browser checks only
 
 ### Installation
 
-Clone the repository (GitHub access is required while it is private):
+Clone the repository:
 
 ```bash
 git clone https://github.com/mansourhajeer/Pace.git
@@ -99,6 +103,8 @@ Pace/
 │       ├── main.js         # Events and application coordination
 │       ├── state.js        # State and server synchronization
 │       ├── planning.js     # Workload and scheduling logic
+│       ├── focus.js        # Standalone timer engine
+│       ├── focus-dialog.js # Focus and break dialog lifecycle
 │       └── views.js        # Interface rendering
 ├── test_app.py             # Backend tests
 ├── tests/                  # Frontend tests and browser checks
@@ -114,22 +120,27 @@ Run the backend test suite:
 python -m unittest -v test_app.py
 ```
 
-Run the JavaScript tests with Node.js:
+If Windows maps `python` to the Microsoft Store alias, use `py -m unittest -v test_app.py` with an installed Python environment containing the project dependencies.
 
-```bash
-node --test tests/*.test.mjs
+Run the JavaScript tests with Deno. Node.js is not required:
+
+```sh
+deno test --allow-read tests/
 ```
+
+Run the offline Focus browser workflow with Deno and an installed Chrome or Edge. Pass your browser executable path, for example in PowerShell:
+
+```powershell
+deno run --allow-read --allow-write --allow-net=127.0.0.1 --allow-run tests/focus_browser_check.mjs 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+```
+
+The workflow uses a temporary browser profile and a mocked API. It does not read or change local academic records. The separate `tests/browser_check.py` workflow requires Playwright; the Focus browser check does not.
 
 ### Verification status
 
-As of December 1, 2026:
+On December 3, 2026, 46/46 Deno tests and 19/19 backend tests passed locally. The offline Focus workflow passed in Chrome and Edge at desktop and narrow viewport sizes, including background/suspended-tab timing, keyboard and backdrop handling, repeated breaks, stale tasks and failed saves. The historical Playwright workflow was not rerun. Non-Chromium browsers, physical mobile devices, screen readers and device sleep were not tested.
 
-- All 19 backend tests passed locally.
-- All 12 JavaScript tests passed during the November 30 redesign; they were not rerun during deployment.
-- Offline Chromium checks with mocked API responses passed during the redesign.
-- The deployed application was manually verified for registration, login, course and assessment creation, study-plan acceptance, logout/login, HTTPS and persistence across refreshes and a server reload.
-
-Exhaustive accessibility and cross-browser testing have not been completed.
+The deployed December 1 baseline was manually verified for registration, login, course and assessment creation, study-plan acceptance, logout/login, HTTPS and persistence across refreshes and a server reload. That verification does not include Focus Sessions.
 
 ## Data and deployment
 
@@ -142,6 +153,8 @@ The deployed instance uses persistent file storage on PythonAnywhere. Free hosti
 ## Current limitations
 
 Study suggestions use remaining estimated workload and the time before an assessment deadline. They do not yet account for daily availability, competing courses or other commitments. Concurrent edits from multiple tabs or devices can overwrite one another because the application saves complete academic data snapshots.
+
+Focus timers are not saved across refreshes or devices. A background tab still derives time from the clock, but the clock may not advance during device sleep on some platforms. Pace does not send timer notifications or record measured study time; completed workload still uses task estimates.
 
 ## Project documentation
 

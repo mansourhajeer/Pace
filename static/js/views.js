@@ -28,10 +28,15 @@ function completion(record,action) {
     const b=button(record.completed?'✓':'○',action,record.id,'completion-control'+(record.completed?' is-done':''),(record.completed?'Reopen ':'Complete ')+record.title);
     b.setAttribute('aria-pressed',String(!!record.completed));return b;
 }
-function taskRow(t,{date=false}={}) {
+function taskRow(t,{date=false,focus=false}={}) {
     const a=findAssessment(t.assessmentId),row=colored(el('article','item-row study-row'+(t.completed?' completed':'')),a?.course);
     row.append(completion(t,'toggle-task'));
-    const info=el('div','item-info');info.append(button(t.title,'edit-task',t.id,'item-title'),meta([a?.course,formatWorkload(t.estimatedDuration),date?formatDate(t.plannedDate):'',t.completed?'Completed':''].filter(Boolean).join(' · ')));row.append(info);return row;
+    const info=el('div','item-info');info.append(button(t.title,'edit-task',t.id,'item-title'),meta([a?.course,formatWorkload(t.estimatedDuration),date?formatDate(t.plannedDate):'',t.completed?'Completed':''].filter(Boolean).join(' · ')));row.append(info);
+    if(focus&&!t.completed){
+        const action=button('Focus','focus-task',t.id,'secondary-button focus-task-action',`Focus on ${t.title}`);
+        action.setAttribute('aria-haspopup','dialog');row.append(action);
+    }
+    return row;
 }
 function assessmentRow(a,{full=false}={}) {
     const status=deadlineStatus(a),row=colored(el('article','item-row assessment-row'+(a.completed?' completed':'')),a.course);
@@ -55,13 +60,13 @@ function planningRow({assessment:a,kind,summary}) {
 export function renderToday(root) {
     const today=todayISO(), tasks=state.plannedTasks.filter(t=>t.plannedDate===today).sort((a,b)=>Number(!!a.completed)-Number(!!b.completed));
     const pending=tasks.filter(t=>!t.completed).reduce((n,t)=>n+t.estimatedDuration,0);
-    const plan=listOf(tasks,t=>taskRow(t),'No study tasks planned for today.');
+    const plan=listOf(tasks,t=>taskRow(t,{focus:true}),'No study tasks planned for today.');
     if(!tasks.length)plan.append(link('Open Planner','#planner'));
     const due=state.assessments.filter(a=>!a.completed&&a.dueDate<=today).sort(byDueDate);
     const overdue=state.plannedTasks.filter(t=>!t.completed&&t.plannedDate<today).sort(byPlannedDate);
     const attention=el('div','item-list');
     due.forEach(a=>attention.append(assessmentRow(a)));
-    overdue.forEach(t=>{const row=taskRow(t,{date:true});row.append(el('span','status overdue','Past planned date'));attention.append(row);});
+    overdue.forEach(t=>{const row=taskRow(t,{date:true,focus:true});row.append(el('span','status overdue','Past planned date'));attention.append(row);});
     if(!due.length&&!overdue.length)attention.append(empty('No overdue work or deadlines due today.'));
     const recommendations=getPlanningRecommendations(state.assessments,state.plannedTasks,today);
     const highlighted=new Set(recommendations.map(r=>r.assessment.id));

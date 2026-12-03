@@ -51,3 +51,18 @@ Historical record only. Earlier implementation details and roadmaps may be super
 - Live URL: https://mansourhajeer.pythonanywhere.com. Developer confirmed all nine production checklist items: registration, login, course creation, assessment creation, study plan generation/acceptance, refresh persistence, logout/login, HTTPS, and persistence after web-app reload.
 - Local backend suite 19/19 passed per developer. Hosted setup/tests acknowledged without detailed output; no fresh Node results supplied. Comprehensive accessibility, cross-browser and failure-path checks remain unverified.
 - Developer chose to stop feature development and return to readiness preparation. Free hosting renewal remains an operational requirement.
+
+## December 3, 2026 — Focus Sessions: standalone timer engine
+
+- Resumed feature development on `feature/focus-sessions` while retaining the deployed baseline. Developer clarified that the GitHub repository is public; the earlier private-repository description is superseded.
+- Added `static/js/focus.js`: configurable whole-minute durations, 25/50-minute presets, five-minute break constant, idle/running/paused/completed states, start/pause/resume/reset, deadline-based timing, injectable clock and remaining-time formatting. Reviewed supplied source; no backend, schema or production dependency changes reported.
+- Added permanent `tests/focus.test.mjs` using existing `node:test` and `node:assert/strict` conventions. Developer confirmed Deno 2.9.3 local execution: 21 timer tests plus 25 existing tests passed (46/46). Existing suite includes daily-workload and planning-recommendation tests; latest planning implementation was not inspected in this milestone.
+- Verification covers duration validation, delayed reads, exact deadline, duplicate starts, pause/resume, fractional milliseconds, reset, invalid transitions and formatting. Results are developer-reported, not independently rerun here.
+- Timer remains standalone and in memory; UI, task completion integration, break workflow, browser/device-sleep verification and deployment are pending. No new commit or push confirmed at documentation update. Next: commit timer increment, then implement the dialog.
+
+## December 3, 2026 — Focus Sessions: Today integration and local verification
+
+- Verified the baseline at `b607903` on `feature/focus-sessions`. Built the native Focus Session dialog (`b154fa2`), connected unfinished Today tasks through save-first completion (`6013d34`), and added optional five-minute breaks and explicit continue/end actions (`0116e10`).
+- Added dependency-free offline browser checks and hardened Escape, backdrop, interval cleanup and focus restoration (`d543558`). The existing timer engine, backend, schema and academic workload formulas are unchanged.
+- Local results: `deno test --allow-read tests/` on Deno 2.9.3 passed 46/46; `py -m unittest -v test_app.py` passed 19/19. `tests/focus_browser_check.mjs` passed in headless Chrome and Edge with mocked API, including actual background-tab suspension/resume, exact deadlines using an injected clock, keyboard/backdrop handling, narrow and desktop viewports, explicit saves, save locking, HTTP 500/401, stale tasks, repeated break cycles and existing assessment completion/undo.
+- Standalone dialog tested before integration; no development entry point shipped. The historical Playwright workflow was not rerun because Playwright was unavailable. No live production verification, real-device sleep test, screen-reader test or non-Chromium test performed. No focus progress is persisted, and no new change was pushed or deployed.

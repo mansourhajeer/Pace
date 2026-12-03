@@ -1,22 +1,25 @@
 # Pace — Technical Architecture
 
-Current reference for the November 30, 2026 redesign source. This describes implementation, not future features. Read `MASTER_CONTEXT.md` for product constraints and `ROADMAP.md` for proposed changes.
+Reference for the December 3, 2026 source on `feature/focus-sessions`. Focus Sessions are not part of the deployed December 1 baseline. This describes implementation, not future features. Read `MASTER_CONTEXT.md` for product constraints and `ROADMAP.md` for proposed changes.
 
 ## 1. Structure and responsibilities
 
 | Path | Responsibility |
 |---|---|
 | `app.py` | Flask app, account registry, session/CSRF helpers, validation, atomic user-data persistence. |
-| `templates/index.html` | Authenticated shell, CSRF meta element, five native dialogs (assessment, course, task, study plan, Add choice), module entry. |
+| `templates/index.html` | Authenticated shell, CSRF meta element, six native dialogs (assessment, course, task, study plan, Add choice, Focus Session), module entry. |
 | `templates/auth.html` | Login/registration forms and tab switching, CSRF form fields. |
 | `static/css/styles.css` | Shared design tokens, responsive sidebar/bottom navigation, controls, disclosure, calendar, dialogs and auth styles. |
 | `static/js/state.js` | `state`, transient `ui`, lookups, `loadData`, `mutate`, `newId`. |
 | `static/js/planning.js` | Pure local-date helpers, deadline urgency, workload calculations, study suggestions. |
+| `static/js/focus.js` | Standalone timestamp-based timer engine. |
+| `static/js/focus-dialog.js` | One Focus Session dialog controller, timer rendering, task association and focus/break UI lifecycle. |
 | `static/js/views.js` | Today/Planner/Courses renderers, reusable rows, disclosure, workload bars and calendar. |
 | `static/js/main.js` | Startup, hash navigation, delegated actions, form handling, confirmations, dialog focus, feedback and mutation coordination. |
 | `test_app.py` | Existing 19 backend tests; unchanged during redesign. |
-| `tests/planning.test.mjs`, `tests/state.test.mjs` | Node unit tests for planning and persistence. |
-| `tests/browser_check.py` | Offline Chromium integration using actual templates/modules/styles and mocked API. |
+| `tests/*.test.mjs` | Node-compatible unit tests for planning, daily workload, recommendations, persistence and focus timer; Deno 2.9.3 verified locally. |
+| `tests/browser_check.py` | Existing offline Chromium regression workflow using Playwright and a mocked API. |
+| `tests/focus_browser_check.mjs` | Offline Focus Sessions workflow using Deno and an installed Chrome or Edge through DevTools, with real frontend files and a mocked API. |
 
 Native ES modules; no frontend build step or new runtime dependencies. Render from academic state; do not read record data back from DOM cards. `views.js` updates transient disclosure/search state but must not mutate persisted academic data or issue saves. Calendar navigation can replace only the calendar panel.
 
@@ -99,18 +102,30 @@ For an estimated assessment, let E be estimated minutes, D the sum of completed 
 ## 7. UI contracts
 
 - `#today`, `#planner`, `#courses` select exclusive views; default Today. Legacy `#dashboard` maps to Today; `#workload`, `#schedule`, `#deadlines` map to Planner. Hash changes support browser history/refresh.
-- Today: current local day's sessions (including completed with undo), unfinished planned duration, incomplete assessments due today/overdue, unfinished past tasks, next three incomplete future deadlines.
-- Planner: Week default, Month retained, previous/next/Today controls, deadline and study entry labels, course colors and direct edit actions; expandable all-active workload breakdown, incomplete deadlines and future/today unfinished sessions. No eight-item truncation.
+- Today: current local day's sessions (including completed with undo), unfinished planned duration, incomplete assessments due today/overdue, unfinished past tasks, planning recommendations and up to three upcoming deadlines. Unfinished study rows in Today, including past tasks, expose Focus; completed rows and Planner do not.
+- Planner: Week default, Month retained, previous/next/Today controls, deadline and study entry labels, course colors and direct edit actions; expandable all-active workload breakdown, upcoming deadlines and future/today unfinished sessions. Weekly daily totals include all study tasks on their planned date (including completed and past tasks), not deadline entries. No eight-item truncation.
 - Courses: expandable course and assessment details, active before completed and sorted by deadline, searchable title/course/name/date/priority/completion; matching courses open automatically while searching. Clearing search restores prior disclosure state. Course management and assessment counts use disclosure.
 - Shared light styling, semantic labels, focus indicators, text status cues, native dialogs and confirmations. Sidebar on desktop, bottom navigation on mobile; weekly days stack on small screens, month scroll is contained. Preserve focus and accessible error messaging.
 
-## 8. Verification boundary
+## 8. Focus Sessions (feature branch)
 
-Local backend suite: 19 tests passed (developer-reported December 1). Production smoke checklist: 9/9 developer-confirmed, including live authentication, academic workflows and persistence after reload. Hosted backend test output not supplied. Historical 12 Node tests and mocked Chromium checks remain valid for the redesign baseline; no fresh Node run reported. Comprehensive accessibility, cross-browser, failure-path and concurrency checks remain unverified. Existing business-rule limitations remain unchanged.
+`focus.js` exports `FOCUS_PRESETS` (short: 25, long: 50 minutes), `BREAK_DURATION_MINUTES` (5), `formatRemainingTime(remainingMs)` and `createFocusTimer({durationMinutes, now})`. Durations must be positive whole minutes representable as safe integer milliseconds. A task's `estimatedDuration` can be passed directly; the engine does not look up tasks or enforce academic record rules.
 
-## 9. Deployment
+- `start()` transitions idle to running; `pause()` captures remaining time; `resume()` starts a new deadline from paused remaining time. Invalid transitions return false. `reset(minutes?)` returns to idle, retaining the configured duration unless a valid replacement is provided.
+- `getSnapshot()` returns `{status, remainingMs}`; statuses are idle, running, paused and completed. Running time is calculated from a deadline and a nondecreasing clock (default `performance.now()`); completion is detected on reads, including pause. No internal scheduled ticks or completion callbacks. Formatting rounds remaining seconds upward and clamps negative values to zero.
+- `main.js` creates one `focus-dialog.js` controller for the page. An open dialog retains the selected task ID across view re-renders and rejects replacement by another task. It reads the current record before starting a new interval or completing a task; a missing or completed task cannot start another interval or trigger a save. The task title, course and estimate shown at open come from academic state, not the row markup.
+- The dialog uses one 250 ms render interval only while running, refreshing the timestamp-derived snapshot on `visibilitychange` as well. Pause, completion and close clear the interval. Countdown ticks are not live announcements; status text announces meaningful state changes. Close, Escape and actual backdrop clicks require confirmation when running or paused. Reset also confirms if it would discard progress. On dismissal, focus returns to the opener, its replacement or task completion control, or the active view heading.
+- A completed focus interval offers explicit task completion, a five-minute break, continuing or ending the session. A break starts only when requested. After focus or break completion, Continue studying prepares an idle focus interval with the last selected duration for the same available task; Start is explicit. No background timer remains when the dialog closes.
+- Mark task complete asks for confirmation and uses the shared save-first task completion path. The dialog stays locked during the save, closes only after acknowledgement, and remains open with feedback if the save fails. A 401 includes a sign-in link. Undo remains available from the task row. Only `plannedTasks[].completed` changes; the estimate and assessment state are unaffected.
+- Timer progress is in memory only. There are no schema changes, notifications, cross-device synchronization or measured study minutes. Chromium background and suspended execution were tested without sleeping the device. The default `performance.now()` clock may stop during device sleep on some browser/OS combinations.
 
-- Public URL: https://mansourhajeer.pythonanywhere.com; private GitHub repository: https://github.com/mansourhajeer/Pace.
+## 9. Verification boundary
+
+December 3 local verification: `deno test --allow-read tests/` passed 46/46 tests on Deno 2.9.3; `py -m unittest -v test_app.py` passed 19/19 on Windows (the `python` alias was unavailable). `tests/focus_browser_check.mjs` passed offline in installed Chrome and Edge; see `README.md` for the command. The existing Playwright workflow was not rerun because Playwright was unavailable. The mock browser checks are not a live Flask or production integration test, and real devices, non-Chromium browsers, assistive technology and device sleep remain unverified. The earlier 9/9 developer-confirmed production smoke checklist still describes the December 1 baseline only.
+
+## 10. Deployment
+
+- Public URL: https://mansourhajeer.pythonanywhere.com; public GitHub repository (developer-confirmed): https://github.com/mansourhajeer/Pace.
 - PythonAnywhere free hosting, Python 3.13 virtual environment, manual WSGI configuration importing `app` as `application`; Flask 3.1.3 and Werkzeug 3.1.9 pinned in requirements.txt per deployment setup.
 - WSGI setup specifies FLASK_DEBUG=0 and SYLLABUSIQ_COOKIE_SECURE=1; HTTPS confirmed by developer. Actual hosted configuration was not independently inspected.
 - JSON and local secret files remain on the host; data/ and instance/ excluded from Git. Persistence after web-app reload confirmed. No database migration. Backups and multi-worker safety are not established.

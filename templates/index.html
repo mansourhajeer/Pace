@@ -234,6 +234,40 @@
                     </div>
                 </form>
             </dialog>
+    <dialog id="focus-dialog" class="focus-dialog" aria-labelledby="focus-heading" closedby="none">
+        <div class="dialog-header">
+            <h2 id="focus-heading" tabindex="-1">Focus Session</h2>
+            <button type="button" class="close-button" id="close-focus" aria-label="Close focus session">&times;</button>
+        </div>
+        <div id="focus-task" class="focus-task" hidden>
+            <p id="focus-task-title"></p>
+            <p id="focus-task-detail" class="muted"></p>
+        </div>
+        <div id="focus-clock" class="focus-clock">
+            <p id="focus-mode">Focus interval</p>
+            <p id="focus-countdown" role="timer" aria-label="Time remaining" aria-live="off">25:00</p>
+            <p id="focus-status" class="muted" role="status"></p>
+        </div>
+        <fieldset id="focus-durations" class="focus-durations">
+            <legend>Focus duration</legend>
+            <div class="focus-actions">
+                <button type="button" class="secondary-button" data-duration="short" aria-pressed="true">25 min</button>
+                <button type="button" class="secondary-button" data-duration="long" aria-pressed="false">50 min</button>
+                <button type="button" class="secondary-button" id="focus-task-duration" data-duration="task" aria-pressed="false" hidden></button>
+            </div>
+        </fieldset>
+        <div id="focus-timer-actions" class="focus-actions">
+            <button type="button" class="primary-button" id="focus-toggle">Start</button>
+            <button type="button" class="secondary-button" id="focus-reset">Reset</button>
+        </div>
+        <div id="focus-result" class="focus-actions focus-result" hidden>
+            <button type="button" class="primary-button" id="focus-complete-task">Mark task complete</button>
+            <button type="button" class="secondary-button" id="focus-break"></button>
+            <button type="button" class="secondary-button" id="focus-continue">Continue studying</button>
+            <button type="button" class="cancel-button" id="focus-end">End session</button>
+        </div>
+        <p id="focus-message" class="message" role="status" hidden></p>
+    </dialog>
     <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>
