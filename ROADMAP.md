@@ -16,7 +16,7 @@ Rebrand, exclusive Today/Planner/Courses views, shared responsive styling, four 
 
 ## Phase 3 — Stabilization (essential checks passed; broader checks deferred)
 
-- Run `python -m unittest -v test_app.py` in the existing Flask environment and `node --test tests/*.test.mjs`.
+- Run `python -m unittest -v test_app.py` in the existing Flask environment and `node --test tests/*.test.mjs` or `deno test --allow-read tests/` (Deno 2.9.3 verified locally).
 - Exercise actual registration/login/logout, account isolation, CSRF, session expiry, protected routes, existing records, persistence after refresh, failed loads and failed saves.
 - Verify course rename/deletion constraints, assessment deletion cascade, completion/undo/cancellation, manual task CRUD, suggestion acceptance/replacement and workload boundary cases.
 - Verify hash navigation, history, search, disclosures, keyboard navigation, focus restoration, dialog Escape, error feedback, readable text and responsive widths. Check real mobile and other browsers where available.
@@ -26,9 +26,26 @@ Rebrand, exclusive Today/Planner/Courses views, shared responsive styling, four 
 
 ### December 1 checkpoint — Deployment and readiness
 
-Deployment complete: https://mansourhajeer.pythonanywhere.com. Local backend 19/19 and production smoke checklist 9/9 developer-confirmed. Historical Node 12/12; fresh Node run and broader stabilization checks above remain unverified. Developer accepted current baseline for submission preparation; exhaustive exit gate not claimed. Immediate priority is readiness evaluation and documentation, not additional features. Renew hosting before grading. Subsequent feature phases are deferred until explicitly resumed.
+Deployment complete: https://mansourhajeer.pythonanywhere.com. Local backend 19/19 and production smoke checklist 9/9 developer-confirmed. Historical Node 12/12; fresh Node run and broader stabilization checks above remain unverified. Developer accepted current baseline for submission preparation; exhaustive exit gate not claimed. At that checkpoint the immediate priority was readiness evaluation and documentation. Renew hosting before grading. December 3: developer explicitly resumed development for Focus Sessions only; broader planning phases remain deferred pending source reconciliation and prioritization.
 
-## Phase 4 — Workload awareness (P1)
+## Current increment — Focus Sessions (active, before further planning phases)
+
+Integrate a Pomodoro-style study tool into Today without a fourth navigation destination or backend/schema changes. Work on `feature/focus-sessions`; keep the deployed baseline stable.
+
+- [x] Create feature branch.
+- [x] Implement standalone timer engine and permanent tests. Developer-reported Deno 2.9.3 results: 21 timer tests and 25 existing tests passed (46/46).
+- [ ] Commit and push timer increment with documentation.
+- [ ] Build responsive, keyboard-accessible Focus Session dialog with 25/50-minute and task-duration options, countdown, pause/resume/reset and clear completion state.
+- [ ] Connect unfinished study tasks; require explicit confirmation to mark a task complete through the existing save-first mutation path. Never automatically complete an assessment or count timer minutes as measured workload.
+- [ ] Add optional five-minute breaks and continue-studying flow.
+- [ ] Verify browser timing, dialog lifecycle, background behavior, device sleep limitations, save failures, accessibility, mobile layout and existing regressions.
+- [ ] Update documentation, merge after review and deploy; repeat live smoke checks.
+
+Initial scope excludes persisted timers, cross-device synchronization, notifications, measured-time analytics and custom preferences. Refresh loses the active timer. No browser integration or deployment is claimed yet.
+
+## Phase 4 — Workload awareness (P1; deferred pending source reconciliation)
+
+The local repository contains daily-workload and planning-recommendation test files that passed in the December 3 suite. Their presence alone does not establish which planning features are implemented; inspect latest source before revising the following acceptance criteria.
 
 ### 4A. Daily workload calculations
 

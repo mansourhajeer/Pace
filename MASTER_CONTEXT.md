@@ -1,6 +1,6 @@
 # Pace — Master Project Context
 
-Current baseline: December 1, 2026 — deployed Pace redesign.
+Current baseline: December 3, 2026 — deployed December 1 redesign; local Focus Sessions timer milestone on `feature/focus-sessions`.
 
 ## Identity and purpose
 
@@ -38,7 +38,7 @@ Today is the default view. Keep the three-view navigation, progressive disclosur
 - Editable study suggestions based on remaining estimated work, distributed before the deadline; replacement requires confirmation and preserves completed/unrelated tasks.
 - Pace branding, responsive three-view interface and save-first frontend state management.
 
-Daily capacity, daily workload indicators, cross-course workload-aware scheduling, insufficient-capacity warnings and active overdue recovery are **planned, not implemented**. Today already surfaces past unfinished tasks. AI syllabus extraction and dark mode are deferred.
+Daily capacity, daily workload indicators, cross-course workload-aware scheduling, insufficient-capacity warnings and active overdue recovery remain deferred in the documented baseline. The local repository has additional daily-workload and planning-recommendation tests; their implementation scope has not yet been reconciled against current source. Today already surfaces past unfinished tasks. AI syllabus extraction and dark mode are deferred.
 
 ## Architecture at a glance
 
@@ -46,6 +46,7 @@ Daily capacity, daily workload indicators, cross-course workload-aware schedulin
 - `templates/`: application and authentication markup; `static/css/styles.css`: shared styling.
 - `static/js/state.js`: authoritative academic collections and persistence; transient UI state is separate.
 - `static/js/planning.js`: DOM-independent dates, workload and scheduling logic.
+- `static/js/focus.js`: standalone, in-memory focus timer engine on the feature branch; not yet connected to the UI.
 - `static/js/views.js`: rendering from state; `static/js/main.js`: orchestration, events and dialogs.
 - `test_app.py` and `tests/`: backend and frontend verification.
 
@@ -53,11 +54,15 @@ Never reconstruct academic records from rendered HTML. Use the shared state and 
 
 ## Current checkpoint and next action
 
-Pace is deployed at https://mansourhajeer.pythonanywhere.com using PythonAnywhere and a private GitHub repository. Local backend suite: 19/19 passed, developer-reported. Production checklist: 9/9 confirmed by developer, including registration/login, course and assessment creation, study plan acceptance, refresh/logout persistence, HTTPS and persistence after web-app reload. Hosted backend test success was acknowledged but detailed output was not supplied. November 30: 12 Node tests and mocked Chromium workflow passed; no fresh Node run reported.
+Pace is deployed at https://mansourhajeer.pythonanywhere.com using PythonAnywhere; GitHub repository https://github.com/mansourhajeer/Pace is public (developer-confirmed). December 1 local backend suite: 19/19 passed; production smoke checklist: 9/9 developer-confirmed. Hosted backend output was not supplied. Historical November 30 Node tests and mocked Chromium workflow passed.
 
-Next: freeze feature development and prepare for SOEN 287 readiness evaluation. Remaining comprehensive accessibility, cross-browser, failure-path and concurrency checks are not claimed complete. Renew free hosting before expiry and verify availability during grading. See ROADMAP.md.
+December 3: development resumed on `feature/focus-sessions`. Standalone `focus.js` and permanent `tests/focus.test.mjs` implemented; 46/46 JavaScript tests passed locally using Deno 2.9.3 (25 existing, 21 new; developer-reported). No backend, schema or production dependency changes. Commit/push and deployment of this increment are not yet confirmed.
+
+Next: commit the verified timer increment, then build an accessible Focus Session dialog, integrate unfinished study tasks through the existing save-first path with explicit completion confirmation, and add five-minute breaks. Keep the three-view navigation. Browser integration and broader stabilization checks remain pending. Renew hosting before grading. See ROADMAP.md.
 
 ## Known limitations
+
+- Focus timer is in memory only; refresh loses it. Completion is detected on snapshot reads; device-sleep behavior and browser integration remain unverified. No measured study-time tracking or automatic academic completion.
 
 - Whole-document saves can conflict between tabs/devices; an unacknowledged write may require refresh to reconcile.
 - Manual sessions can reference completed assessments or be scheduled on/after deadlines; backend does not enforce frontend completion cleanup.

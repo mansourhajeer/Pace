@@ -1,6 +1,6 @@
 # Pace — Technical Architecture
 
-Current reference for the November 30, 2026 redesign source. This describes implementation, not future features. Read `MASTER_CONTEXT.md` for product constraints and `ROADMAP.md` for proposed changes.
+Reference for the November 30, 2026 redesign source plus the December 3 standalone focus timer increment. Additional local planning changes have not yet been reconciled against current source. This describes implementation, not future features. Read `MASTER_CONTEXT.md` for product constraints and `ROADMAP.md` for proposed changes.
 
 ## 1. Structure and responsibilities
 
@@ -12,10 +12,11 @@ Current reference for the November 30, 2026 redesign source. This describes impl
 | `static/css/styles.css` | Shared design tokens, responsive sidebar/bottom navigation, controls, disclosure, calendar, dialogs and auth styles. |
 | `static/js/state.js` | `state`, transient `ui`, lookups, `loadData`, `mutate`, `newId`. |
 | `static/js/planning.js` | Pure local-date helpers, deadline urgency, workload calculations, study suggestions. |
+| `static/js/focus.js` | Standalone timestamp-based timer engine (feature branch; no UI integration). |
 | `static/js/views.js` | Today/Planner/Courses renderers, reusable rows, disclosure, workload bars and calendar. |
 | `static/js/main.js` | Startup, hash navigation, delegated actions, form handling, confirmations, dialog focus, feedback and mutation coordination. |
 | `test_app.py` | Existing 19 backend tests; unchanged during redesign. |
-| `tests/planning.test.mjs`, `tests/state.test.mjs` | Node unit tests for planning and persistence. |
+| `tests/*.test.mjs` | Node-compatible unit tests for planning, daily workload, recommendations, persistence and focus timer; Deno 2.9.3 verified locally. |
 | `tests/browser_check.py` | Offline Chromium integration using actual templates/modules/styles and mocked API. |
 
 Native ES modules; no frontend build step or new runtime dependencies. Render from academic state; do not read record data back from DOM cards. `views.js` updates transient disclosure/search state but must not mutate persisted academic data or issue saves. Calendar navigation can replace only the calendar panel.
@@ -104,13 +105,22 @@ For an estimated assessment, let E be estimated minutes, D the sum of completed 
 - Courses: expandable course and assessment details, active before completed and sorted by deadline, searchable title/course/name/date/priority/completion; matching courses open automatically while searching. Clearing search restores prior disclosure state. Course management and assessment counts use disclosure.
 - Shared light styling, semantic labels, focus indicators, text status cues, native dialogs and confirmations. Sidebar on desktop, bottom navigation on mobile; weekly days stack on small screens, month scroll is contained. Preserve focus and accessible error messaging.
 
-## 8. Verification boundary
+## 8. Focus timer engine (feature branch)
 
-Local backend suite: 19 tests passed (developer-reported December 1). Production smoke checklist: 9/9 developer-confirmed, including live authentication, academic workflows and persistence after reload. Hosted backend test output not supplied. Historical 12 Node tests and mocked Chromium checks remain valid for the redesign baseline; no fresh Node run reported. Comprehensive accessibility, cross-browser, failure-path and concurrency checks remain unverified. Existing business-rule limitations remain unchanged.
+`focus.js` exports `FOCUS_PRESETS` (short: 25, long: 50 minutes), `BREAK_DURATION_MINUTES` (5), `formatRemainingTime(remainingMs)` and `createFocusTimer({durationMinutes, now})`. Durations must be positive whole minutes representable as safe integer milliseconds. A task's `estimatedDuration` can be passed directly; the engine does not look up tasks or enforce academic record rules.
 
-## 9. Deployment
+- `start()` transitions idle to running; `pause()` captures remaining time; `resume()` starts a new deadline from paused remaining time. Invalid transitions return false. `reset(minutes?)` returns to idle, retaining the configured duration unless a valid replacement is provided.
+- `getSnapshot()` returns `{status, remainingMs}`; statuses are idle, running, paused and completed. Running time is calculated from a deadline and a nondecreasing clock (default `performance.now()`); completion is detected on reads, including pause. No internal scheduled ticks or completion callbacks. Formatting rounds remaining seconds upward and clamps negative values to zero.
+- Timer state is in memory only, independent of DOM, network and academic state. No new schema fields, automatic task completion, actual-time tracking or persisted timer. Delayed reads are unit-tested; device sleep and real browser behavior remain unverified.
+- Planned integration must use explicit task completion through the existing save-first mutation path, preserve assessment completion semantics, and handle dialog lifecycle, accessibility and save failures. Interface and break workflow are not implemented yet.
 
-- Public URL: https://mansourhajeer.pythonanywhere.com; private GitHub repository: https://github.com/mansourhajeer/Pace.
+## 9. Verification boundary
+
+Local backend suite: 19 tests passed (developer-reported December 1). Production smoke checklist: 9/9 developer-confirmed, including live authentication, academic workflows and persistence after reload. Hosted backend test output not supplied. Historical 12 Node tests and mocked Chromium checks apply to the redesign baseline. December 3 developer-reported Deno 2.9.3 run: 46/46 JavaScript tests (25 existing, 21 focus timer). Run `deno test --allow-read tests/` locally; Node is not required for deployment. No fresh browser or backend run for the timer increment. Comprehensive accessibility, cross-browser, failure-path and concurrency checks remain unverified. Existing business-rule limitations remain unchanged.
+
+## 10. Deployment
+
+- Public URL: https://mansourhajeer.pythonanywhere.com; public GitHub repository (developer-confirmed): https://github.com/mansourhajeer/Pace.
 - PythonAnywhere free hosting, Python 3.13 virtual environment, manual WSGI configuration importing `app` as `application`; Flask 3.1.3 and Werkzeug 3.1.9 pinned in requirements.txt per deployment setup.
 - WSGI setup specifies FLASK_DEBUG=0 and SYLLABUSIQ_COOKIE_SECURE=1; HTTPS confirmed by developer. Actual hosted configuration was not independently inspected.
 - JSON and local secret files remain on the host; data/ and instance/ excluded from Git. Persistence after web-app reload confirmed. No database migration. Backups and multi-worker safety are not established.
