@@ -259,6 +259,11 @@
             <button type="button" class="primary-button" id="focus-toggle">Start</button>
             <button type="button" class="secondary-button" id="focus-reset">Reset</button>
         </div>
+        <div id="focus-result" class="focus-actions focus-result" hidden>
+            <button type="button" class="primary-button" id="focus-complete-task">Mark task complete</button>
+            <button type="button" class="secondary-button" id="focus-continue">Continue studying</button>
+        </div>
+        <p id="focus-message" class="message" role="status" hidden></p>
     </dialog>
     <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>

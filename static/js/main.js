@@ -1,10 +1,22 @@
 import {state,ui,findAssessment,findCourse,findTask,loadData,mutate,newId} from './state.js';
-import {todayISO,dateToISO,parseLocalDate,addDays,formatDate,makeStudySuggestions} from './planning.js';
+import {todayISO,dateToISO,parseLocalDate,addDays,formatDate,formatWorkload,makeStudySuggestions} from './planning.js';
+import {createFocusDialog} from './focus-dialog.js';
 import {el,renderToday,renderPlanner,renderCourses,renderCalendarOnly} from './views.js';
 const $=id=>document.getElementById(id);
 const root=$('view-content'), status=$('app-status');
 const assessmentDialog=$('assessment-dialog'),courseDialog=$('course-dialog'),taskDialog=$('planned-task-dialog'),planDialog=$('study-plan-dialog'),choiceDialog=$('add-choice-dialog');
 const dialogs=[assessmentDialog,courseDialog,taskDialog,planDialog,choiceDialog];
+const focusDialog=$('focus-dialog');
+const focusSession=createFocusDialog(focusDialog,{
+    getTask:findTask,
+    describeTask:task=>[findAssessment(task.assessmentId)?.course,`${formatWorkload(task.estimatedDuration)} estimated`].filter(Boolean).join(' · '),
+    isSaving:()=>ui.saving,
+    completeTask:id=>saveTaskCompletion(id,true,{feedback:$('focus-message'),dialog:focusDialog}),
+    restoreFocus:(opener,id)=>{
+        if(opener?.isConnected)opener.focus({preventScroll:true});
+        else restoreKey({action:'toggle-task',id:String(id)});
+    }
+});
 let planAssessmentId=null, addFromPlanner=false, returnFocus=null;
 const value=id=>$(id).value;
 const set=(id,v)=>{$(id).value=v;};
@@ -32,13 +44,26 @@ async function commit(change,{feedback=status,dialog=null,success='Changes saved
     if(!ui.loaded||ui.saving)return false;
     message(feedback,'Saving…');
     const request=mutate(change);lockControls();
-    for(const d of dialogs)d.querySelectorAll('button,input,select').forEach(n=>{if(!n.disabled){n.dataset.saveLock='';n.disabled=true;}});
+    for(const d of [...dialogs,focusDialog])d.querySelectorAll('button,input,select').forEach(n=>{if(!n.disabled){n.dataset.saveLock='';n.disabled=true;}});
     try{
         await request;
         if(dialog?.open)dialog.close();
         message(status,success);renderApp();return true;
-    }catch(error){reportError(feedback,error);if(feedback!==status)reportError(status,error);if(error.message.includes("session has expired")){const link=el("a","text-link","Sign in again");link.href="/auth";status.append(" ",link);}return false;}
+    }catch(error){
+        reportError(feedback,error);if(feedback!==status)reportError(status,error);
+        if(error.message.includes('session has expired')){
+            const link=el('a','text-link','Sign in again');link.href='/auth';status.append(' ',link);
+            if(dialog===focusDialog)feedback.append(' ',link.cloneNode(true));
+        }
+        return false;}
     finally{for(const n of document.querySelectorAll('[data-save-lock]')){n.disabled=false;delete n.dataset.saveLock;}lockControls();}
+}
+function saveTaskCompletion(id,completed,{feedback,dialog}={}){
+    return commit(d=>{
+        const task=d.plannedTasks.find(t=>String(t.id)===String(id));
+        if(!task||Boolean(task.completed)===completed)throw new Error('This study task is no longer available for that change.');
+        task.completed=completed;
+    },{feedback,dialog,success:completed?'Study task completed.':'Study task reopened.'});
 }
 function showDialog(dialog,focusId){if(!ui.loaded||ui.saving)return;if(!document.activeElement?.closest("dialog"))returnFocus=document.activeElement;dialog.showModal();$(focusId)?.focus();}
 for(const dialog of dialogs){
@@ -130,6 +155,7 @@ root.addEventListener('click',async e=>{
         case 'add-assessment':openAssessment(null,id);break;
         case 'edit-assessment':openAssessment(id);break;
         case 'edit-task':openTask(id);break;
+        case 'focus-task':if(ui.activeView==='today')focusSession.open(id,b);break;
         case 'suggest':openPlan(id);break;
         case 'delete-course':{
             const count=state.assessments.filter(a=>a.course===id).length;if(count){message(status,`This course has ${count} assessment(s). Reassign or delete them before deleting the course.`,true);return;}
@@ -138,7 +164,7 @@ root.addEventListener('click',async e=>{
         case 'toggle-assessment':if(a){const done=!a.completed,count=state.plannedTasks.filter(t=>t.assessmentId===id&&!t.completed).length;
             if(done&&count&&!confirm(`Completing this assessment will remove ${count} unfinished study task(s). Completed tasks will be preserved. Undo will not restore removed tasks. Continue?`))return;
             await commit(d=>{d.assessments.find(x=>x.id===id).completed=done;if(done)d.plannedTasks=d.plannedTasks.filter(x=>x.assessmentId!==id||x.completed);},{success:done?'Assessment completed.':'Assessment reopened.'});}break;
-        case 'toggle-task':if(t)await commit(d=>{d.plannedTasks.find(x=>String(x.id)===String(id)).completed=!t.completed;},{success:t.completed?'Study task reopened.':'Study task completed.'});break;
+        case 'toggle-task':if(t)await saveTaskCompletion(id,!t.completed);break;
     }
 });
 initialize();
