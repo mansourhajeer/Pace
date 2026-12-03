@@ -1,17 +1,24 @@
-import {createFocusTimer,FOCUS_PRESETS,formatRemainingTime} from './focus.js';
+import {createFocusTimer,FOCUS_PRESETS,BREAK_DURATION_MINUTES,formatRemainingTime} from './focus.js';
 
 export function createFocusDialog(dialog,{getTask,describeTask,isSaving,completeTask,restoreFocus}) {
     const $=id=>dialog.querySelector(`#${id}`);
     const timer=createFocusTimer();
-    const heading=$('focus-heading'), countdown=$('focus-countdown'), feedback=$('focus-status');
+    const heading=$('focus-heading'), clock=$('focus-clock'), modeLabel=$('focus-mode');
+    const countdown=$('focus-countdown'), feedback=$('focus-status');
     const durations=$('focus-durations'), taskDuration=$('focus-task-duration');
     const toggle=$('focus-toggle'), reset=$('focus-reset'), close=$('close-focus');
-    const result=$('focus-result'), continueButton=$('focus-continue'), completeButton=$('focus-complete-task');
+    const timerActions=$('focus-timer-actions'), result=$('focus-result');
+    const continueButton=$('focus-continue'), completeButton=$('focus-complete-task');
+    const breakButton=$('focus-break'), endButton=$('focus-end');
     const message=$('focus-message');
     const presets={...FOCUS_PRESETS};
-    let selected='short', updateId=null, taskId=null, opener=null;
+    let selected='short', mode='focus', updateId=null, taskId=null, opener=null;
     const controls={idle:'Start',running:'Pause',paused:'Resume'};
-    const statuses={idle:'Ready to focus.',running:'Focus interval running.',paused:'Focus interval paused.',completed:'Focus interval complete.'};
+    const statuses={
+        focus:{idle:'Ready to focus.',running:'Focus interval running.',paused:'Focus interval paused.',completed:'Focus interval complete.'},
+        break:{idle:'Ready for a break.',running:'Break running.',paused:'Break paused.',completed:'Break complete.'}
+    };
+    breakButton.textContent=`Take a ${BREAK_DURATION_MINUTES}-minute break`;
 
     function availableTask(id=taskId) {
         const task=getTask(id);
@@ -29,22 +36,29 @@ export function createFocusDialog(dialog,{getTask,describeTask,isSaving,complete
         const time=formatRemainingTime(remainingMs);
         if(countdown.textContent!==time)countdown.textContent=time;
         const available=Boolean(availableTask());
-        const label=statuses[status]+(available?'':' This study task is missing or already complete.');
+        const label=statuses[mode][status]+(available?'':' This study task is missing or already complete.');
         if(feedback.textContent!==label)feedback.textContent=label;
-        durations.disabled=!available||status==='running'||status==='paused';
+        if(clock.dataset.mode!==mode){
+            clock.dataset.mode=mode;
+            modeLabel.textContent=mode==='focus'?'Focus interval':`${BREAK_DURATION_MINUTES}-minute break`;
+        }
+        const finished=status==='completed';
+        durations.hidden=mode==='break'||finished;
+        durations.disabled=durations.hidden||!available||status==='running'||status==='paused';
         for(const button of durations.querySelectorAll('button')){
             const pressed=String(button.dataset.duration===selected);
             if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
         }
-        const finished=status==='completed';
         result.hidden=!finished;
+        breakButton.hidden=mode==='break';
         if(!isSaving()){
             completeButton.disabled=!available;
             continueButton.disabled=!available;
+            breakButton.disabled=!available;
             toggle.disabled=!available&&status==='idle';
         }
-        if(finished&&document.activeElement===toggle)(available?continueButton:close).focus();
-        toggle.hidden=finished;
+        if(finished&&timerActions.contains(document.activeElement))(available?continueButton:endButton).focus();
+        timerActions.hidden=finished;
         if(!finished&&toggle.textContent!==controls[status])toggle.textContent=controls[status];
         if(status==='running'){
             if(updateId===null)updateId=setInterval(render,250);
@@ -73,6 +87,7 @@ export function createFocusDialog(dialog,{getTask,describeTask,isSaving,complete
         $('focus-task').hidden=false;
         clearMessage();
         selected='short';
+        mode='focus';
         timer.reset(presets[selected]);
         dialog.showModal();
         render();
@@ -112,9 +127,20 @@ export function createFocusDialog(dialog,{getTask,describeTask,isSaving,complete
     });
     continueButton.addEventListener('click',()=>{
         if(!canInteract()||timer.getSnapshot().status!=='completed')return;
-        if(!availableTask()){render();close.focus();return;}
+        if(!availableTask()){render();endButton.focus();return;}
         clearMessage();
-        timer.reset();
+        mode='focus';
+        timer.reset(presets[selected]);
+        render();
+        toggle.focus();
+    });
+    breakButton.addEventListener('click',()=>{
+        if(!canInteract()||mode!=='focus'||timer.getSnapshot().status!=='completed')return;
+        if(!availableTask()){render();endButton.focus();return;}
+        clearMessage();
+        mode='break';
+        timer.reset(BREAK_DURATION_MINUTES);
+        timer.start();
         render();
         toggle.focus();
     });
@@ -129,6 +155,7 @@ export function createFocusDialog(dialog,{getTask,describeTask,isSaving,complete
         }
     });
     close.addEventListener('click',requestClose);
+    endButton.addEventListener('click',requestClose);
     dialog.addEventListener('cancel',event=>{event.preventDefault();requestClose();});
     dialog.addEventListener('click',event=>{
         if(event.target!==dialog)return;
